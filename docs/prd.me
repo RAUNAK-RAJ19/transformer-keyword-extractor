@@ -1,0 +1,88 @@
+# Product Requirements Document
+
+## Product Name
+
+Transformer Term Extractor
+
+## Problem Statement
+
+Users need a quick way to identify the most important terms in a document without manually scanning the full text. The current CLI provides a transformer-based ranking approach, but the product definition should clarify behavior, scope, and expected outputs.
+
+## Goals
+
+- Extract the most relevant phrases from a single document.
+- Support common local document formats.
+- Provide both human-readable and JSON output.
+- Keep the workflow simple enough to run from the command line.
+
+## Non-Goals
+
+- Training new transformer models.
+- Document summarization.
+- Multi-document comparison or clustering.
+- Web UI or hosted service behavior.
+
+## Primary Users
+
+- Researchers reviewing papers, notes, or reports.
+- Developers extracting keywords from technical documentation.
+- Analysts who need a lightweight local term-ranking tool.
+
+## User Flow
+
+```mermaid
+flowchart TD
+    A[User chooses a document] --> B[Run CLI]
+    B --> C{File type supported?}
+    C -- No --> D[Read as UTF-8 text fallback]
+    C -- Yes --> E[Use file-specific reader]
+    D --> F[Normalize content]
+    E --> F[Normalize content]
+    F --> G[Generate candidate phrases]
+    G --> H[Embed document and candidates]
+    H --> I[Rank terms]
+    I --> J[Print text or JSON]
+```
+
+## Functional Requirements
+
+1. The tool must accept a path to a document as the required input.
+2. The tool must support configurable top-k output.
+3. The tool must allow a model name or preset selection.
+4. The tool must handle `.txt`, `.md`, `.rst`, `.csv`, `.log`, `.json`, `.yaml`, `.yml`, `.xml`, `.pdf`, and `.docx` inputs.
+5. The tool must emit JSON when requested.
+6. The tool must print the active model when requested.
+7. The tool must fail with a clear error when `sentence-transformers` is missing.
+
+## Technical Requirements
+
+- Normalize whitespace before candidate generation.
+- Split content into candidate chunks using stopwords and punctuation.
+- Generate candidate phrases using 1 to 3 token windows.
+- Score candidates by embedding similarity to the source document.
+- Reduce redundancy among top terms before final ranking.
+
+## Acceptance Criteria
+
+- A valid document returns a ranked list of terms.
+- JSON mode includes the model name and term scores.
+- PDF and DOCX inputs work when the optional dependencies are installed.
+- The default model is `sentence-transformers/all-mpnet-base-v2`.
+- The command-line interface completes without requiring a UI.
+
+## Success Metrics
+
+- Users can extract terms from a typical text file in one command.
+- The top-ranked phrases are stable and relevant enough for manual review.
+- JSON output can be consumed by downstream automation.
+
+## Risks
+
+- Long documents may produce noisy candidates if the source text is highly repetitive.
+- Optional parsers may not be installed in every environment.
+- Transformer inference can be slow on large documents or limited hardware.
+
+## Open Questions
+
+- Should the tool eventually expose a batch mode for multiple documents?
+- Should there be a cache for embeddings to speed up repeated runs?
